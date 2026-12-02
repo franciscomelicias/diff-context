@@ -37,7 +37,8 @@ export function SendBar({
       const { entries } = await paseo.agents.list();
       return entries
         .map((entry) => entry.agent)
-        .filter((agent) => agent.workspaceId === workspaceId && !agent.archivedAt);
+        .filter((agent) => agent.workspaceId === workspaceId && !agent.archivedAt)
+        .sort((a, b) => Number(isBuilderController(b)) - Number(isBuilderController(a)));
     },
     enabled: picking,
   });
@@ -89,7 +90,10 @@ export function SendBar({
           {agents.isLoading ? <Text style={styles.muted}>Loading agents…</Text> : null}
           {(agents.data ?? []).map((agent) => (
             <Pressable key={agent.id} accessibilityRole="button" onPress={() => send.mutate(agent.id)}>
-              <Text style={styles.tab}>{agent.title ?? agent.id.slice(0, 8)}</Text>
+              <Text style={styles.tab}>
+                {agent.title ?? agent.id.slice(0, 8)}
+                {isBuilderController(agent) ? " · builder controller" : ""}
+              </Text>
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" onPress={() => send.mutate(null)}>
@@ -100,4 +104,9 @@ export function SendBar({
       {send.error ? <Text style={styles.error}>{String(send.error)}</Text> : null}
     </View>
   );
+}
+
+// roger-builder's controller drives the build in this workspace: review comments sent to it are fixed, pushed and answered without blocking the build.
+function isBuilderController(agent: { labels: Readonly<Record<string, string>> }): boolean {
+  return agent.labels.routine === "roger-builder" && agent.labels.role === "controller";
 }
